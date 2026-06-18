@@ -1,0 +1,33 @@
+{
+  "name": "tears-backend",
+  "private": true,
+  "workspaces": [
+    "backend/apps/*",
+    "packages/*",
+    "front"
+  ],
+  "scripts": {
+    "setup": "node scripts/setup.js",
+    "check": "node scripts/check-servers.js",
+    "dev": "concurrently -n auth,chat \"npm run dev --prefix backend/apps/auth-service\" \"npm run dev --prefix backend/apps/chat-service\"",
+    "dev:front": "npm run dev --prefix front",
+    "dev:all": "node scripts/kill-ports-win.js 3001 3002 5173 5174 5175 5176 5177 && concurrently -k -n auth,chat,front \"npm run dev --prefix backend/apps/auth-service\" \"npm run dev --prefix backend/apps/chat-service\" \"wait-on -t 120000 http-get://127.0.0.1:3001/ready http-get://127.0.0.1:3002/ready && npm run dev --prefix front\"",
+    "dev:all:clean": "npm run dev:all",
+    "prisma:generate": "prisma generate --schema backend/prisma/schema.prisma",
+    "prisma:migrate": "node scripts/prisma-with-backend-env.js migrate deploy --schema backend/prisma/schema.prisma",
+    "prisma:studio": "prisma studio --schema backend/prisma/schema.prisma",
+    "prisma:seed": "prisma db seed --schema backend/prisma/schema.prisma",
+    "lint": "echo \"(no lint configured yet)\"",
+    "test": "node --test backend/apps/auth-service/src/lib/password.test.js backend/apps/auth-service/src/lib/prismaErrors.test.js backend/apps/chat-service/src/lib/socketCors.test.js backend/apps/chat-service/src/lib/aiResponse.test.js backend/test/integration/http.integration.test.js"
+  },
+  "prisma": {
+    "seed": "node backend/prisma/seed.js"
+  },
+  "devDependencies": {
+    "wait-on": "^8.0.1",
+    "concurrently": "^9.0.0",
+    "dotenv": "^16.4.5",
+    "prisma": "^6.0.1"
+  }
+}
+

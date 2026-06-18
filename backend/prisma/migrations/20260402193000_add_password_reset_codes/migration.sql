@@ -1,0 +1,2 @@
+-- Restored placeholder migration file.
+-- The corresponding schema changes already exist in later migrations/environment.

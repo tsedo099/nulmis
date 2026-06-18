@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: tears-postgres
+    environment:
+      POSTGRES_USER: tears
+      POSTGRES_PASSWORD: tears
+      POSTGRES_DB: tears
+    ports:
+      - "5432:5432"
+    volumes:
+      - tears_pgdata:/var/lib/postgresql/data
+      - ./docker-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tears -d tears"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7
+    container_name: tears-redis
+    ports:
+      - "6380:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - tears_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  tears_pgdata:
+  tears_redisdata:
+

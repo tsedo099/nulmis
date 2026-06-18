@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/auth-api/:path*",
+      "destination": "https://auth-service-3oud.onrender.com/:path*"
+    },
+    {
+      "source": "/chat-api/:path*",
+      "destination": "https://chat-service-tiy5.onrender.com/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+# Backend аппууд `src/index.js`-аар ажиллана; хуучин compile үлдэхгүй байх
+backend/apps/*/dist/
+
+# Node / Frontend
+node_modules/
+front/dist/
+dist/
+
+# Env / secrets
+.env
+backend/.env
+front/.env
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

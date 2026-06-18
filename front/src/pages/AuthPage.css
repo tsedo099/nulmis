@@ -1,0 +1,577 @@
+.screen {
+  --auth-bg: var(--app-bg, #090909);
+  --auth-surface: var(--app-surface, #111111);
+  --auth-surface-2: var(--app-surface-2, #1b1b1b);
+  --auth-border: var(--app-border, #2f2f2f);
+  --auth-text: var(--app-text, #f5f5f5);
+  --auth-muted: var(--app-muted, #a3a3a3);
+  --auth-accent: var(--app-accent, #4dd2ff);
+  --auth-accent-rgb: var(--app-accent-rgb, 77 210 255);
+  --auth-accent-soft: var(--app-accent-soft, rgba(77, 210, 255, 0.14));
+  --auth-accent-contrast: var(--app-accent-contrast, #111111);
+  --auth-online: var(--app-online, #4ed8a3);
+  --auth-online-rgb: var(--app-online-rgb, 78 216 163);
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 1.5rem;
+  color: var(--auth-text);
+  background:
+    radial-gradient(circle at 18% 18%, rgb(var(--auth-accent-rgb) / 0.2), transparent 28%),
+    radial-gradient(circle at 82% 12%, rgb(var(--auth-accent-rgb) / 0.14), transparent 24%),
+    linear-gradient(180deg, var(--auth-bg) 0%, var(--auth-surface) 54%, #05070b 100%);
+}
+
+.particle-field {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.particle {
+  position: absolute;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgb(var(--auth-accent-rgb) / 0.95) 0%, rgb(var(--auth-accent-rgb) / 0.42) 38%, rgb(var(--auth-accent-rgb) / 0) 72%);
+  box-shadow:
+    0 0 18px rgb(var(--auth-accent-rgb) / 0.28),
+    0 0 36px rgb(var(--auth-accent-rgb) / 0.14);
+  opacity: 0.45;
+  animation: particle-float var(--particle-duration, 16s) ease-in-out infinite;
+}
+
+.particle-1 { top: 14%; left: 10%; width: 14px; height: 14px; --particle-duration: 15s; animation-delay: -2s; }
+.particle-2 { top: 26%; left: 78%; width: 22px; height: 22px; --particle-duration: 18s; animation-delay: -7s; }
+.particle-3 { top: 62%; left: 12%; width: 18px; height: 18px; --particle-duration: 17s; animation-delay: -11s; }
+.particle-4 { top: 76%; left: 84%; width: 12px; height: 12px; --particle-duration: 14s; animation-delay: -3s; }
+.particle-5 { top: 18%; left: 52%; width: 26px; height: 26px; --particle-duration: 20s; animation-delay: -9s; }
+.particle-6 { top: 82%; left: 28%; width: 16px; height: 16px; --particle-duration: 19s; animation-delay: -5s; }
+.particle-7 { top: 40%; left: 90%; width: 10px; height: 10px; --particle-duration: 13s; animation-delay: -8s; }
+.particle-8 { top: 50%; left: 42%; width: 20px; height: 20px; --particle-duration: 21s; animation-delay: -13s; }
+
+.cursor-follower {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transform: translate3d(calc(var(--cursor-x, 0px) - 50%), calc(var(--cursor-y, 0px) - 50%), 0) scale(0.6);
+  background: radial-gradient(circle, rgb(var(--auth-accent-rgb) / 0.2) 0%, rgb(var(--auth-accent-rgb) / 0.12) 26%, rgb(var(--auth-accent-rgb) / 0) 72%);
+  filter: blur(10px);
+  mix-blend-mode: screen;
+  transition: transform 180ms ease-out, opacity 220ms ease;
+}
+
+.cursor-follower.active {
+  opacity: 1;
+  transform: translate3d(calc(var(--cursor-x, 0px) - 50%), calc(var(--cursor-y, 0px) - 50%), 0) scale(1);
+}
+
+.grid-perspective,
+.grid-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.grid-perspective {
+  background-image:
+    linear-gradient(rgb(var(--auth-accent-rgb) / 0.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--auth-accent-rgb) / 0.2) 1px, transparent 1px);
+  background-size: 68px 68px;
+  transform: perspective(820px) rotateX(77deg) scale(1.7) translateY(18%);
+  transform-origin: center 64%;
+  opacity: 0.85;
+}
+
+.grid-overlay {
+  background:
+    radial-gradient(circle at center, rgb(var(--auth-accent-rgb) / 0.12), transparent 20%),
+    linear-gradient(180deg, rgb(2 5 10 / 0.02) 0%, rgb(2 5 10 / 0.74) 76%, rgb(2 5 10 / 0.96) 100%);
+}
+
+.card-float-wrap {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 440px);
+  animation: card-float 8.8s ease-in-out 1.4s infinite;
+}
+
+.card-tilt-wrap {
+  transform-style: preserve-3d;
+  transform:
+    perspective(1400px)
+    rotateX(var(--rotate-x, 0deg))
+    rotateY(var(--rotate-y, 0deg));
+  transition: transform 220ms ease-out;
+  will-change: transform;
+}
+
+.card-tilt-wrap.tilt-active {
+  transition-duration: 90ms;
+}
+
+.login-card {
+  position: relative;
+  width: min(100%, 440px);
+  padding: 1.9rem 1.6rem 1.45rem;
+  border: 1px solid rgb(var(--auth-accent-rgb) / 0.14);
+  border-radius: 24px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.03) 0%, rgb(255 255 255 / 0) 16%),
+    radial-gradient(circle at top right, rgb(var(--auth-accent-rgb) / 0.1), transparent 34%),
+    linear-gradient(180deg, var(--auth-surface) 0%, var(--auth-surface-2) 100%);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.03),
+    0 0 34px rgb(var(--auth-accent-rgb) / 0.1),
+    0 22px 60px rgb(0 0 0 / 0.5);
+  backdrop-filter: blur(14px);
+  animation: card-fade-in 1.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.login-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 5.25rem;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgb(var(--auth-accent-rgb) / 0.55), rgb(var(--auth-accent-rgb) / 0.08) 48%, transparent 78%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.08), transparent);
+  opacity: 0.75;
+  mask-image: linear-gradient(180deg, black, transparent);
+}
+
+.login-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--glow-x, 50%) var(--glow-y, 50%), rgb(var(--auth-accent-rgb) / 0.18), transparent 34%);
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.card-tilt-wrap.tilt-active .login-card::after {
+  opacity: 1;
+}
+
+.card-header {
+  position: relative;
+  margin-bottom: 1rem;
+  padding-bottom: 0.9rem;
+  text-align: left;
+  border-bottom: 1px solid rgb(255 255 255 / 0.06);
+}
+
+.login-card h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--auth-text);
+  text-shadow: 0 0 16px rgb(var(--auth-accent-rgb) / 0.14);
+}
+
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+  margin-bottom: 1.15rem;
+  padding: 0.35rem;
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--auth-bg) 0%, var(--auth-surface) 100%);
+  border: 1px solid rgb(255 255 255 / 0.06);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
+}
+
+.mode-button {
+  height: 42px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--auth-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  cursor: pointer;
+  transition: transform 180ms ease, color 180ms ease, background 180ms ease;
+}
+
+.mode-button:hover {
+  color: var(--auth-text);
+  transform: translateY(-1px) scale(1.03);
+}
+
+.mode-button.active {
+  background: linear-gradient(180deg, rgb(var(--auth-accent-rgb) / 0.22) 0%, rgb(var(--auth-accent-rgb) / 0.14) 100%);
+  color: var(--auth-text);
+  box-shadow: inset 0 0 0 1px rgb(var(--auth-accent-rgb) / 0.22);
+}
+
+.login-form {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.input-group {
+  position: relative;
+  display: block;
+}
+
+.input-group input {
+  width: 100%;
+  height: 46px;
+  padding: 0 1rem;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--auth-bg) 0%, var(--auth-surface) 100%);
+  color: var(--auth-text);
+  outline: none;
+  font-size: 0.8rem;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+.input-group input::placeholder {
+  color: var(--auth-muted);
+}
+
+.input-group input:focus {
+  border-color: rgb(var(--auth-accent-rgb) / 0.46);
+  box-shadow: 0 0 0 1px rgb(var(--auth-accent-rgb) / 0.16);
+}
+
+.toggle-icon {
+  position: absolute;
+  top: 50%;
+  right: 0.9rem;
+  transform: translateY(-50%);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--auth-accent);
+  font-size: 0.56rem;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+.password-checklist {
+  margin-top: -0.2rem;
+  padding: 0.95rem 1rem;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.015));
+}
+
+.password-checklist-title {
+  margin: 0 0 0.65rem;
+  color: var(--auth-text);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.password-checklist-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.password-checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--auth-muted);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.password-checklist-item.met {
+  color: rgb(var(--auth-online-rgb) / 0.95);
+}
+
+.password-checklist-icon {
+  display: inline-flex;
+  width: 1rem;
+  justify-content: center;
+  color: rgb(var(--auth-accent-rgb) / 0.9);
+  font-weight: 800;
+}
+
+.password-checklist-item.met .password-checklist-icon {
+  color: rgb(var(--auth-online-rgb) / 1);
+}
+
+.login-button {
+  margin-top: 0.25rem;
+  width: 100%;
+  height: 46px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgb(var(--auth-accent-rgb) / 1) 0%, rgb(var(--auth-accent-rgb) / 0.8) 100%);
+  color: var(--auth-accent-contrast);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  box-shadow:
+    0 0 16px rgb(var(--auth-accent-rgb) / 0.26),
+    0 8px 16px rgb(var(--auth-accent-rgb) / 0.22);
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+.login-button:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.025);
+  box-shadow:
+    0 0 22px rgb(var(--auth-accent-rgb) / 0.32),
+    0 14px 24px rgb(var(--auth-accent-rgb) / 0.28);
+  filter: brightness(1.06);
+}
+
+.login-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.google-login-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  width: 100%;
+  height: 46px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.04) 0%, rgb(255 255 255 / 0.015) 100%);
+  color: var(--auth-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    background 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.google-login-button:hover {
+  transform: translateY(-1px);
+  border-color: rgb(var(--auth-accent-rgb) / 0.28);
+  background: linear-gradient(180deg, rgb(var(--auth-accent-rgb) / 0.12) 0%, rgb(255 255 255 / 0.02) 100%);
+  box-shadow: 0 10px 22px rgb(0 0 0 / 0.22);
+}
+
+.google-login-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  color: var(--auth-accent);
+  font-size: 0.82rem;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+
+.status-message {
+  margin: 1rem 0 0;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  border: 1px solid transparent;
+}
+
+.status-message.success {
+  color: rgb(var(--auth-online-rgb) / 1);
+  background: rgb(var(--auth-online-rgb) / 0.12);
+  border-color: rgb(var(--auth-online-rgb) / 0.24);
+}
+
+.status-message.error {
+  color: #ffd6d6;
+  background: rgba(127, 29, 29, 0.22);
+  border-color: rgba(248, 113, 113, 0.24);
+}
+
+.auth-link-button {
+  border: 0;
+  padding: 0;
+  justify-self: start;
+  background: transparent;
+  color: var(--auth-accent);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.auth-link-button:hover {
+  color: var(--auth-text);
+}
+
+.recovery-link {
+  display: block;
+  margin-top: 0.45rem;
+  word-break: break-all;
+  color: var(--auth-accent);
+}
+
+@keyframes particle-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.92);
+    opacity: 0.22;
+  }
+
+  25% {
+    transform: translate3d(18px, -28px, 0) scale(1.04);
+    opacity: 0.5;
+  }
+
+  50% {
+    transform: translate3d(-12px, -54px, 0) scale(1.12);
+    opacity: 0.72;
+  }
+
+  75% {
+    transform: translate3d(24px, -18px, 0) scale(1);
+    opacity: 0.42;
+  }
+}
+
+@keyframes card-fade-in {
+  0% {
+    opacity: 0;
+    transform: translateY(34px) scale(0.96);
+    filter: blur(14px);
+  }
+
+  60% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.01);
+    filter: blur(0);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes card-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+/* Session дуусахад: дахин нэвтрэх сануулга */
+.reauth-banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.1rem;
+  padding: 1rem 1.1rem;
+  border-radius: 18px;
+  border: 1px solid rgb(245 158 11 / 0.42);
+  background: linear-gradient(135deg, rgb(245 158 11 / 0.14), var(--auth-surface) 72%);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.25);
+}
+
+.reauth-banner-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.reauth-banner-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #ffe6b3;
+}
+
+.reauth-banner-detail {
+  margin: 0.35rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: rgb(255 236 210 / 0.88);
+}
+
+.reauth-banner-dismiss {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0.35rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  background: rgb(0 0 0 / 0.18);
+  color: var(--auth-text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.reauth-banner-dismiss:hover {
+  background: rgb(255 255 255 / 0.08);
+  border-color: rgb(255 255 255 / 0.32);
+}
+
+@media (max-width: 560px) {
+  .screen {
+    padding: 1rem;
+  }
+
+  .card-float-wrap,
+  .login-card {
+    width: 100%;
+  }
+
+  .login-card {
+    padding: 1.35rem 1rem 1rem;
+    border-radius: 18px;
+  }
+
+  .card-header {
+    margin-bottom: 1rem;
+    padding-bottom: 0.9rem;
+  }
+
+  .login-card h1 {
+    font-size: 1.35rem;
+  }
+
+  .mode-button,
+  .input-group input,
+  .login-button {
+    height: 42px;
+  }
+
+  .auth-link-button {
+    text-align: center;
+    justify-self: center;
+  }
+
+}

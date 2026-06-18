@@ -1,0 +1,2 @@
+ALTER TABLE "ChannelMember"
+ADD COLUMN IF NOT EXISTS "canSendMessages" BOOLEAN NOT NULL DEFAULT true;

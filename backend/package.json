@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "name": "backend-runner",
+  "scripts": {
+    "dev": "npm run dev --prefix ..",
+    "prisma:generate": "npm run prisma:generate --prefix ..",
+    "prisma:migrate": "npm run prisma:migrate --prefix ..",
+    "prisma:seed": "npm run prisma:seed --prefix ..",
+    "prisma:studio": "npm run prisma:studio --prefix ..",
+    "setup": "npm run setup --prefix ..",
+    "check": "npm run check --prefix .."
+  }
+}

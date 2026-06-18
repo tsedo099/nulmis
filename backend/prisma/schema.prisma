@@ -1,0 +1,384 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ChannelType {
+  group
+  dm
+}
+
+enum FriendStatus {
+  pending
+  accepted
+  blocked
+}
+
+enum PermissionScope {
+  any
+  own
+}
+
+enum SubscriptionStatus {
+  inactive
+  active
+}
+
+enum LiveLocationShareStatus {
+  pending
+  active
+}
+
+enum UserNotificationType {
+  incoming_call
+  friend_request
+  group_request
+  crew_info
+  new_dm
+  channel_message
+  live_location_invite
+  subscription_info
+}
+
+model User {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  username       String       @unique
+  email          String       @unique
+  passwordHash  String
+  profileImageUrl String?
+  profilePreviewTheme String?
+  profilePreviewAccent String?
+  profilePreviewBackgroundUrl String?
+  profileBannerColor String?
+  profileNameColor String?
+  isEmailVerified Boolean     @default(false)
+  emailVerifiedAt DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  userRoles      UserRole[]
+  subscription   Subscription?
+  sentFriendRequests     Friend[] @relation("FriendSender")
+  receivedFriendRequests Friend[] @relation("FriendReceiver")
+
+  channelMemberships ChannelMember[]
+  messages          Message[]
+  reactions         Reaction[]
+
+  voicemailFrom     Voicemail[] @relation("VoicemailSender")
+  voicemailTo       Voicemail[] @relation("VoicemailReceiver")
+  liveLocationSharesSent LiveLocationShare[] @relation("LiveLocationShareInviter")
+  liveLocationSharesReceived LiveLocationShare[] @relation("LiveLocationShareInvitee")
+
+  refreshTokens    RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  emailVerificationCodes EmailVerificationCode[]
+
+  locations         Location[]
+  liveLocationPresence LiveLocationPresence?
+  auditLogs         AuditLog[]
+  notifications     UserNotification[]
+  pushSubscriptions PushSubscription[]
+  aiChatUsage       AiChatUsage?
+
+  @@index([email])
+}
+
+model Subscription {
+  id        String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String             @unique @db.Uuid
+  status    SubscriptionStatus @default(inactive)
+  expiresAt DateTime?
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([expiresAt])
+}
+
+model AiChatUsage {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String   @unique @db.Uuid
+  windowStartedAt DateTime?
+  usedCount       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Role {
+  id          String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roleName    String            @unique
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+}
+
+model Permission {
+  id        String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  action    String
+  subject   String
+  scope      PermissionScope  @default(any)
+  createdAt DateTime          @default(now())
+
+  rolePermissions RolePermission[]
+
+  @@unique([action, subject, scope])
+  @@index([subject])
+}
+
+model RolePermission {
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roleId        String       @db.Uuid
+  permissionId  String       @db.Uuid
+
+  role         Role         @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission  @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+}
+
+model UserRole {
+  id     String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId String @db.Uuid
+  roleId String @db.Uuid
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+}
+
+model Channel {
+  id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String?
+  type      ChannelType
+  // For DM channels only: deterministic key like "userA:userB" (sorted UUIDs).
+  dmKey     String?      @unique
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  members      ChannelMember[]
+  messages     Message[]
+
+  @@index([type])
+}
+
+model ChannelMember {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  channelId String   @db.Uuid
+  userId    String   @db.Uuid
+  canSendMessages Boolean @default(true)
+  joinedAt  DateTime @default(now())
+
+  channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  channelId String   @db.Uuid
+  userId    String   @db.Uuid
+  replyToId String?  @db.Uuid
+  content   String
+  attachmentUrl String?
+  attachmentName String?
+  attachmentContentType String?
+  attachmentSize Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replyTo   Message? @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies   Message[] @relation("MessageReplies")
+  reactions Reaction[]
+
+  @@index([channelId, createdAt(sort: Desc)])
+  @@index([userId])
+  @@index([replyToId])
+}
+
+model Reaction {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  messageId String   @db.Uuid
+  userId    String   @db.Uuid
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@index([emoji])
+}
+
+model Friend {
+  id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String       @db.Uuid
+  friendId  String       @db.Uuid
+  status    FriendStatus @default(pending)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  sender    User @relation("FriendSender", fields: [userId], references: [id], onDelete: Cascade)
+  receiver  User @relation("FriendReceiver", fields: [friendId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, friendId])
+  @@index([friendId])
+}
+
+model Voicemail {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fromUserId   String   @db.Uuid
+  toUserId     String   @db.Uuid
+  audioUrl     String
+  durationSeconds Int?
+  createdAt    DateTime @default(now())
+
+  sender   User @relation("VoicemailSender", fields: [fromUserId], references: [id], onDelete: Cascade)
+  receiver User @relation("VoicemailReceiver", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  @@index([toUserId, createdAt(sort: Desc)])
+}
+
+model RefreshToken {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String   @db.Uuid
+  tokenHash  String   @unique
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String   @db.Uuid
+  tokenHash  String   @unique
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  usedAt     DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model EmailVerificationCode {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String   @db.Uuid
+  codeHash   String
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  usedAt     DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([userId, codeHash])
+}
+
+model Location {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @db.Uuid
+  lat       Float
+  lng       Float
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model LiveLocationPresence {
+  userId     String   @id @db.Uuid
+  lat        Float
+  lng        Float
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([updatedAt(sort: Desc)])
+}
+
+model LiveLocationShare {
+  id          String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  inviterId   String                  @db.Uuid
+  inviteeId   String                  @db.Uuid
+  status      LiveLocationShareStatus @default(pending)
+  acceptedAt  DateTime?
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+
+  inviter User @relation("LiveLocationShareInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+  invitee User @relation("LiveLocationShareInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
+
+  @@unique([inviterId, inviteeId])
+  @@index([inviteeId, status, updatedAt(sort: Desc)])
+  @@index([inviterId, status, updatedAt(sort: Desc)])
+}
+
+model AuditLog {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorUserId String?  @db.Uuid
+  action      String
+  subject     String
+  subjectId   String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([action, createdAt(sort: Desc)])
+  @@index([actorUserId, createdAt(sort: Desc)])
+}
+
+model UserNotification {
+  id        String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String               @db.Uuid
+  type      UserNotificationType
+  meta      Json                 @default("{}")
+  sourceKey String?              @db.VarChar(160)
+  readAt    DateTime?
+  createdAt DateTime             @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, sourceKey, createdAt])
+}
+
+model PushSubscription {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @db.Uuid
+  endpoint  String   @unique @db.Text
+  p256dh    String   @db.Text
+  auth      String   @db.Text
+  userAgent String?  @db.VarChar(512)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
